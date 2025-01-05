@@ -1,1 +1,2 @@
-export const ApiUrl = "http://192.168.0.104:8080"
+
+export const ApiUrl = "http://localhost:8080";
