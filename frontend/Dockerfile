@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install the dependencies
-RUN npm ci --only=production
+RUN npm ci --omit:dev
 
 # Copy the rest of the application files to the container
 COPY . .
@@ -17,4 +17,4 @@ COPY . .
 EXPOSE 80
 
 # Start the application
-CMD ["npm", "run", "web"]
+CMD ["npm", "start"]
