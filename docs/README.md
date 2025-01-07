@@ -9,6 +9,7 @@
   - [2. Docker Compose](#2-docker-compose)
   - [3. Minikube](#3-minikube)
   - [4. Cloud Deployment](#4-cloud-deployment)
+    - [4.1 Creating cluster.](#41-creating-cluster)
   - [Conclusie](#conclusie)
 
 ## Inleiding
@@ -68,11 +69,29 @@ Documenteer hier het gebruik van Docker Compose. Voeg duidelijke screenshots en 
 
 ## 3. Minikube
 
-Beschrijf hier het gebruik van Minikube. Voeg duidelijke screenshots en voldoende uitleg toe.
+Files in K8S folder:
+
+...
+
+```sh
+kubectl apply -f .\k8s\
+```
 
 ## 4. Cloud Deployment
 
-Documenteer hier duidelijk je deployment in de cloud. Voeg duidelijke screenshots en voldoende uitleg toe.
+### 4.1 Creating cluster.
+Ik heb gekozen voor aws. Om een EKS cluster te maken heb ik het volgende cmd ingegeven:
+```powershell
+eksctl create cluster
+    --name my-eks-cluster
+    --region eu-central-1
+    --nodegroup-name worker-nodes
+    --nodes 3
+    --nodes-min 3
+    --node-type t3.micro
+    --managed
+```
+
 
 ## Conclusie
 
