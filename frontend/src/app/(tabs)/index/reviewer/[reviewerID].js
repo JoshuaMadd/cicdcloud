@@ -13,7 +13,7 @@ export default function reviewerID() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetch(`${ApiUrl}/api/reviewers/${id}/reviews`)
+        fetch(`/api/reviewers/${id}/reviews`)
             .then((res) => res.json())
             .then((data) => {
                 setReviews(data.reviews);

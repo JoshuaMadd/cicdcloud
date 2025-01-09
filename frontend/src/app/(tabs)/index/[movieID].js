@@ -15,7 +15,7 @@ export default function movieID() {
     const [comments, setComments] = useState([]); // To hold the current list of reviews
 
     useEffect(() => {
-        fetch(`${ApiUrl}/api/movies/${id}/reviews`)
+        fetch(`/api/movies/${id}/reviews`)
             .then((res) => res.json())
             .then((data) => {
                 setMovie(data);
@@ -43,7 +43,7 @@ export default function movieID() {
         };
 
         try {
-            const response = await fetch(`${ApiUrl}/api/reviewers/5/reviews`, {
+            const response = await fetch(`/api/reviewers/5/reviews`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -1,8 +1,8 @@
-import {FlatList, View} from "react-native";
-import {Button, TextInput} from "react-native-paper";
-import React, {useEffect, useRef, useState} from "react";
+import { FlatList, View } from "react-native";
+import { Button, TextInput, Text } from "react-native-paper";
+import React, { useEffect, useRef, useState } from "react";
 import MovieCard from "../../../components/MovieCard";
-import {ApiUrl} from "../../../constants/ApiUrl";
+import { ApiUrl } from "../../../constants/ApiUrl";
 export default function index() {
 
     const [movies, setMovies] = useState([]);
@@ -16,7 +16,7 @@ export default function index() {
     useEffect(() => {
         const searchParam = search ? `&search=${search}` : "";
         currentSearch.current = search;
-        fetch(`${ApiUrl}/api/movies?page=${page}&size=${pageSize}${searchParam}`)
+        fetch(`/api/movies?page=${page}&size=${pageSize}${searchParam}`)
             .then((res) => res.json())
             .then((data) => {
                 if (currentSearch.current === search) {

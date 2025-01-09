@@ -1,2 +1,2 @@
 
-export const ApiUrl = "http://localhost:8080";
+export const ApiUrl = "window.location.host";
