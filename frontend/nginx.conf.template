@@ -1,0 +1,33 @@
+server {
+  listen 80;
+  server_name _;
+
+  root /usr/share/nginx/html;
+  index index.html;
+
+  location / {
+    try_files $uri /index.html;
+  }
+
+  # Reverse proxy: /api -> BACKEND_URL (from compose)
+location /api/ {
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+
+  # timeouts & buffering
+  proxy_connect_timeout 5s;
+  proxy_send_timeout 30s;
+  proxy_read_timeout 30s;
+  send_timeout 30s;
+  proxy_buffering on;
+  proxy_buffers 8 16k;
+  proxy_busy_buffers_size 32k;
+
+  # keep original path (/api/... -> backend .../api/...)
+  proxy_pass __BACKEND_URL__;
+}
+
+}

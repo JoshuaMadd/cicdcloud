@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Movie Reviews</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#22c55e; --accentText:#052e16; }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Arial}
+    .wrap{max-width:960px;margin:40px auto;padding:0 16px}
+    h1{font-size:1.8rem;margin:0 0 16px}
+
+    /* Top bar */
+    .toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+    .select{appearance:none;background:#0b1220;border:1px solid #1f2937;color:var(--text);padding:10px 12px;border-radius:10px;min-width:220px}
+    .status{color:var(--muted);font-size:.95rem}
+
+    /* Cards */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+    .card{background:var(--card);border:1px solid #1f2937;border-radius:14px;padding:14px}
+    .muted{color:var(--muted)}
+    .pill{display:inline-block;background:#0b1220;border:1px solid #1f2937;border-radius:999px;padding:4px 8px;font-size:.8rem;margin-right:6px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .link{cursor:pointer;color:#93c5fd;text-decoration:underline}
+    .reviews{margin-top:10px;border-top:1px dashed #374151;padding-top:10px}
+    .review{padding:8px 0;border-bottom:1px solid #1f2937}
+    .stars{color:#f59e0b}
+    .hidden{display:none}
+
+    /* Pager bar pinned height so layout doesn't jump */
+    .pager{
+      display:flex;gap:12px;align-items:center;justify-content:space-between;
+      margin-top:18px;padding-top:12px;border-top:1px solid #1f2937;min-height:56px;
+    }
+    .btn{cursor:pointer;background:var(--accent);border:0;color:var(--accentText);
+      padding:10px 14px;border-radius:10px;font-weight:600}
+    .btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(0.2)}
+    .pageinfo{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎬 Movie Reviews</h1>
+
+    <!-- Top toolbar: only sort + status -->
+    <div class="toolbar">
+      <label>
+        <span class="muted" style="margin-right:8px;">Sort by</span>
+        <select id="sort" class="select" aria-label="Sort movies">
+          <option value="">Default</option>
+          <option value="title,asc">Title (A → Z)</option>
+          <option value="title,desc">Title (Z → A)</option>
+          <option value="releaseDate,desc">Newest release</option>
+          <option value="releaseDate,asc">Oldest release</option>
+          <option value="durationInMinutes,desc">Longest duration</option>
+          <option value="durationInMinutes,asc">Shortest duration</option>
+        </select>
+      </label>
+      <span id="status" class="status"></span>
+    </div>
+
+    <div id="movies" class="grid"></div>
+
+    <!-- Pager is always visible; buttons disable at ends -->
+    <div class="pager" role="navigation" aria-label="Pagination">
+      <button class="btn" id="prevBtn">← Prev</button>
+      <div class="pageinfo" id="pageInfo"></div>
+      <button class="btn" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <script>
+    // ---- State ----
+    const state = { page: 0, size: 5, sort: "" };
+
+    // ---- Elements ----
+    const qs = (id) => document.getElementById(id);
+    const moviesEl = qs('movies');
+    const statusEl = qs('status');
+    const pageInfo = qs('pageInfo');
+    const sortEl = qs('sort');
+    const prevBtn = qs('prevBtn');
+    const nextBtn = qs('nextBtn');
+
+    // ---- Helpers ----
+    const getQuery = () => {
+      const params = new URLSearchParams({ page: state.page, size: state.size });
+      if (state.sort) params.append('sort', state.sort);
+      return params.toString();
+    };
+
+    async function fetchJSON(url){
+      const res = await fetch(url, { headers: { 'Accept':'application/json' } });
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function movieCard(m){
+      const date = new Date(m.releaseDate).toLocaleDateString();
+      return `
+        <div class="card" data-id="${m.id}">
+          <div class="row">
+            <span class="pill">#${m.id}</span>
+            <strong>${m.title}</strong>
+          </div>
+          <div class="muted">Director: ${m.director}</div>
+          <div class="muted">Release: ${date} • ${m.durationInMinutes} min</div>
+          <div class="muted">Reviews: ${m.reviewCount}</div>
+          <div class="reviews hidden" id="reviews-${m.id}"></div>
+          <div class="row" style="justify-content:space-between;margin-top:10px">
+            <span class="link" onclick="showReviews(${m.id})">Show reviews</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMovies(payload){
+      const items = payload.content || [];
+      moviesEl.innerHTML = items.map(movieCard).join('') || '<div class="muted">No movies.</div>';
+
+      // Pager info + button disabled state (no jumping)
+      const totalPages = payload.totalPages ?? 1;
+      const number = payload.number ?? 0;
+      const total = payload.totalElements ?? items.length;
+
+      pageInfo.textContent = `Page ${number + 1} / ${Math.max(totalPages, 1)} — ${total} total`;
+      prevBtn.disabled = number <= 0;
+      nextBtn.disabled = number + 1 >= totalPages;
+    }
+
+    async function load(){
+      statusEl.textContent = 'Loading…';
+      try{
+        const data = await fetchJSON(`/api/movies?${getQuery()}`);
+        renderMovies(data);
+        statusEl.textContent = 'Loaded';
+      }catch(e){
+        console.error(e);
+        statusEl.textContent = 'Error loading movies';
+        moviesEl.innerHTML = `<div class="card">Failed to load movies. ${e.message}</div>`;
+        // keep pager height stable; still disable both buttons on error
+        prevBtn.disabled = true; nextBtn.disabled = true;
+        pageInfo.textContent = '';
+      }
+    }
+
+    async function showReviews(id){
+      const box = document.getElementById(`reviews-${id}`);
+      if(!box) return;
+      const isHidden = box.classList.contains('hidden');
+      if(!isHidden){ box.classList.add('hidden'); box.innerHTML=''; return; }
+
+      box.innerHTML = '<div class="muted">Loading reviews…</div>';
+      box.classList.remove('hidden');
+      try{
+        const data = await fetchJSON(`/api/movies/${id}/reviews`);
+        const reviews = (data.reviews || []).map(r => `
+          <div class="review">
+            <div><strong>${r.reviewer}</strong> <span class="stars">★</span>${r.rating}/10</div>
+            <div class="muted">@${r.reviewerId}</div>
+            <div>${r.opinion}</div>
+          </div>
+        `).join('') || '<div class="muted">No reviews.</div>';
+        box.innerHTML = reviews;
+      }catch(e){
+        box.innerHTML = `<div class="muted">Failed to load reviews: ${e.message}</div>`;
+      }
+    }
+    window.showReviews = showReviews;
+
+    // ---- Events ----
+    sortEl.addEventListener('change', () => {
+      state.sort = sortEl.value;
+      state.page = 0;             // reset page when sorting
+      load();
+    });
+
+    prevBtn.onclick = () => { if (state.page > 0){ state.page -= 1; load(); } };
+    nextBtn.onclick = () => { state.page += 1; load(); };
+
+    // ---- Init ----
+    load();
+  </script>
+</body>
+</html>
