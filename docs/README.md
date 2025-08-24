@@ -83,12 +83,12 @@ kubectl apply -f .\k8s\
 Ik heb gekozen voor aws. Om een EKS cluster te maken heb ik het volgende cmd ingegeven:
 ```powershell
 eksctl create cluster
-    --name my-eks-cluster
-    --region eu-central-1
-    --nodegroup-name worker-nodes
-    --nodes 3
-    --nodes-min 3
-    --node-type t3.micro
+    --name my-eks-cluster \
+    --region eu-central-1 \
+    --nodegroup-name worker-nodes \
+    --nodes 3 \
+    --nodes-min 3 \
+    --node-type t3.micro \
     --managed
 ```
 
