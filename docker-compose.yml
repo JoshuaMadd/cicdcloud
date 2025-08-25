@@ -32,9 +32,13 @@ services:
     build:
       context: ./frontend
     image: joshuamadd/dc-frontend
-
+    environment:
+      BACKEND_URL: "http://backend:8080"   # resolves inside the compose network
     ports:
-      - '80:80'
+      - "80:80"
+    depends_on:
+      - backend
+
 
 volumes:
   postgres_data:

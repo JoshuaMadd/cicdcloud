@@ -1,98 +1,110 @@
-# Project Documentatie
-
-## Inhoudsopgave
-
-- [Project Documentatie](#project-documentatie)
-  - [Inhoudsopgave](#inhoudsopgave)
-  - [Inleiding](#inleiding)
-  - [1. Docker Build](#1-docker-build)
-  - [2. Docker Compose](#2-docker-compose)
-  - [3. Minikube](#3-minikube)
-  - [4. Cloud Deployment](#4-cloud-deployment)
-    - [4.1 Creating cluster.](#41-creating-cluster)
-  - [Conclusie](#conclusie)
+# Movie Reviews – Docker & Cloud Computing
 
 ## Inleiding
+Dit project is ontwikkeld in het kader van het vak **Docker & Cloud Computing**.  
+Het doel was om een eenvoudige full-stack applicatie op te zetten en deze stapsgewijs te containeriseren, te orkestreren en te automatiseren met moderne cloudtechnologieën.
 
-Dit project richt zich op het ontwikkelen en implementeren van een reviewsysteem voor films. Het systeem bestaat uit een backend, gebouwd met Spring Boot, en een frontend, ontwikkeld met React Native. De backend beheert de gegevens van films, recensies en recensenten, terwijl de frontend een gebruiksvriendelijke interface biedt voor gebruikers om films te bekijken en recensies te schrijven.
+De gekozen case is een **Movie Reviews applicatie** bestaande uit drie services:
 
-## 1. Docker Build
-Om de Docker images te bouwen en te runnen voor de backend, frontend en database, voer de volgende stappen uit:
+- **Frontend**: een statische webapplicatie die films en reviews toont. De frontend draait op **Nginx** en gebruikt een reverse proxy om alle `/api` requests door te sturen naar de backend.
+- **Backend**: een **Spring Boot** applicatie die de REST-API aanbiedt voor films en reviews.
+- **Database**: een **PostgreSQL** database waarin de films, reviewers en reviews opgeslagen worden. De database gebruikt een persistent volume zodat data behouden blijft over container-restarts heen.
 
-1. **Backend**:
+De architectuur ziet er als volgt uit:
 
-   - Navigeer naar de backend directory:
-     ```sh
-     cd backend
-     ```
-   - Bouw de Docker image:
-     ```sh
-     docker build -t backend-image .
-     ```
-   - Run de Docker container:
-     ```sh
-     docker run -p 8080:8080 backend-image
-     ```
+``````
+Browser → http://localhost (poort 80)
+ └──> Frontend (Nginx)
+ └── /api/* → Backend (poort 8080)
+ └── JDBC → PostgreSQL (poort 5432)
+``````
 
-2. **Frontend**:
+In dit document wordt stap voor stap beschreven hoe deze applicatie gerealiseerd werd:
+1. **Docker**: containerisatie en lokaal opzetten via Docker Compose.  
+2. **Kubernetes**: uitrollen naar een cluster met Deployments, Services en Ingress.  
+3. **Helm**: gebruik van Helm charts om de K8s-configuratie beheersbaar te maken.  
+4. **Monitoring**: toevoegen van observatie met Prometheus en Grafana.  
+5. **CI/CD**: opzetten van een pipeline voor automatische build en deployment.
 
-   - Navigeer naar de frontend directory:
-     ```sh
-     cd frontend
-     ```
-   - Bouw de Docker image:
-     ```sh
-     docker build -t frontend-image .
-     ```
-   - Run de Docker container:
-     ```sh
-     docker run -p 80:80 frontend-image
-     ```
 
-3. **Database**:
-   - Navigeer naar de database directory:
-     ```sh
-     cd db
-     ```
-   - Bouw de Docker image:
-     ```sh
-     docker build -t db-image .
-     ```
-   - Run de Docker container (in dit vb zonder volume):
-     ```sh
-     docker run -p 5432:5432 db-image
-     ```
 
-## 2. Docker Compose
+---
 
-Documenteer hier het gebruik van Docker Compose. Voeg duidelijke screenshots en voldoende uitleg toe.
+## 1. Docker
 
-## 3. Minikube
+Dockerfile aanmaken voor elke omgeving:
 
-Files in K8S folder:
+**Frontend:**
 
-...
+``````dockerfile
+FROM nginx:alpine
+# Static site
+COPY public/ /usr/share/nginx/html/
+# Template + entrypoint
+COPY nginx.conf.template /etc/nginx/templates/nginx.conf.template
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+EXPOSE 80
+ENTRYPOINT ["/entrypoint.sh"]
+``````
 
-```sh
-kubectl apply -f .\k8s\
+Maakt gebruik van nginx voor de frontend.
+`entrypoint.sh` wordt gebruikt om nginx.conf aan te maken aan de hand van de backend url die via env wordt meegegeven (in de `docker-compose.yml`).
+
+**Backend:**
+
+```dockerfile
+#
+# Build stage
+#
+FROM eclipse-temurin:20-jdk-jammy AS build
+ENV HOME=/usr/app
+RUN mkdir -p $HOME
+WORKDIR $HOME
+ADD . $HOME
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -f $HOME/pom.xml clean package -DskipTests
+
+#
+# Package stage
+#
+FROM eclipse-temurin:20-jre-jammy
+ARG JAR_FILE=/usr/app/target/*.jar
+COPY --from=build $JAR_FILE /app/runner.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/runner.jar"]
+
 ```
 
-## 4. Cloud Deployment
+Backend is een java springboot api.
 
-### 4.1 Creating cluster.
-Ik heb gekozen voor aws. Om een EKS cluster te maken heb ik het volgende cmd ingegeven:
-```powershell
-eksctl create cluster
-    --name my-eks-cluster \
-    --region eu-central-1 \
-    --nodegroup-name worker-nodes \
-    --nodes 3 \
-    --nodes-min 3 \
-    --node-type t3.micro \
-    --managed
+Opgezet in deze stages voor kleinere images.
+
+**Database:**
+
+``````dockerfile
+FROM postgres:15
+ENV POSTGRES_DB=reviewsdb
+ENV POSTGRES_USER=admin
+ENV POSTGRES_PASSWORD=admin
+ENV POSTGRES_HOST_AUTH_METHOD=trust
+``````
+
+Simpele postgres dockerfile
+
+**Docker-compose.yml**
+
+Opstarten alle containers:
+
+```cmd
+docker-compose up -d
 ```
 
+![image-20250824205957273](C:\Users\mfs761\repos\Docker - Cloud\docs\images\image-20250824205957273.png)
 
-## Conclusie
+Checken alle 3 de services runnen:
 
-Geef een samenvatting van het project en de belangrijkste leerpunten.
+```
+docker-compose ps
+```
+
+![image-20250824211303115](C:\Users\mfs761\AppData\Roaming\Typora\typora-user-images\image-20250824211303115.png)
