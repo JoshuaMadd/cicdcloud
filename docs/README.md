@@ -108,3 +108,42 @@ docker-compose ps
 ```
 
 ![image-20250824211303115](C:\Users\mfs761\AppData\Roaming\Typora\typora-user-images\image-20250824211303115.png)
+
+## 2. K8S
+
+**Minikube:**
+
+![image-20250825095836976](C:\Users\mfs761\AppData\Roaming\Typora\typora-user-images\image-20250825095836976.png)
+
+Toegankelijk frontend (+backend via die proxy)
+
+![image-20250825100134555](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825100309820.png)
+
+![image-20250825100134555](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825100134555.png)
+
+## 3. Helm
+
+2 Omgevingen:
+![image-20250825104149086](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825104149086.png)
+
+![image-20250825104203843](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825104203843.png)
+
+![image-20250825110004861](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825110004861.png)
+
+(gebruikt 2 verschillend tags voor frontend images)
+
+## 4. Monitoring
+
+Add monitoring:
+
+```
+kubectl create ns monitoring
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack -n monitoring
+```
+
+![image-20250825110746843](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825110746843.png)
+
+![image-20250825110856202](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825110856202.png)
+
+![image-20250825111559597](C:\Users\mfs761\repos\Docker - Cloud\docs\image-20250825111559597.png)
+
