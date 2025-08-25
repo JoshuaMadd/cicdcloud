@@ -1,0 +1,24 @@
+replicaCount: 1
+
+image:
+  repository: joshuamadd/dc-frontend
+  tag: "prod"
+  pullPolicy: IfNotPresent
+
+backendImage:
+  repository: joshuamadd/dc-backend
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+dbImage:
+  repository: postgres
+  tag: "15"
+  pullPolicy: IfNotPresent
+
+postgres:
+  db: reviewsdb
+  user: admin
+  password: admin
+
+frontend:
+  envLabel: ""   # Will be set to "DEV" in dev values

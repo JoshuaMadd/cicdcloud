@@ -40,7 +40,7 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>🎬 Movie Reviews</h1>
+    <h1>🎬 Movie Reviews <span id="env"></span></h1>
 
     <!-- Top toolbar: only sort + status -->
     <div class="toolbar">
@@ -177,6 +177,12 @@
 
     prevBtn.onclick = () => { if (state.page > 0){ state.page -= 1; load(); } };
     nextBtn.onclick = () => { state.page += 1; load(); };
+
+    const env = "PROD";
+    if (env) {
+      document.getElementById("env").textContent = `[${env}]`;
+    }
+
 
     // ---- Init ----
     load();
